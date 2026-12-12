@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>哪天飛：從台灣出發的最低票價</title>
+<meta name="description" content="選好地點和月份，整個月每天的票價一次看完，出現新低價就寄信通知。">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dxtvxzxtxjedruqjwfoh.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Noto+Sans+TC:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p id="test-banner" class="test-banner" hidden>測試模式：畫面上的票價都是假資料。</p>
+
+<main id="login" class="login" hidden>
+  <form id="login-form">
+    <img src="icon.svg" alt="" width="96" height="96">
+    <h1>哪天飛</h1>
+    <p>輸入網站密碼，開始查票價。</p>
+    <input type="text" autocomplete="username" value="哪天飛" hidden>
+    <div class="login-field">
+      <input id="password" type="password" autocomplete="current-password" placeholder="密碼" aria-label="密碼" aria-describedby="login-error" required>
+      <button aria-label="登入"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5"/></svg></button>
+    </div>
+    <p id="login-error" class="login-error" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#search"><img src="icon.svg" alt="" width="28" height="28">哪天飛</a>
+    <nav aria-label="頁面區塊">
+      <a href="#search">找機票</a>
+      <a href="#tracking">追蹤</a>
+      <a href="#countries">各國票價</a>
+      <button type="button" id="open-guide">使用說明</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="search" class="wrap" aria-labelledby="title">
+    <h1 id="title">哪天飛最便宜？</h1>
+    <p class="lead"><span>選好地點和月份，</span><span>整個月每天的票價一次看完。</span></p>
+
+    <div class="store">
+      <form id="form" class="choices" autocomplete="off">
+        <fieldset>
+          <legend><b>出發地。</b>從哪個機場出發？</legend>
+          <div id="origins" class="tiles" style="--columns: 5"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><b>目的地。</b>想去哪裡？</legend>
+          <div class="tiles" style="--columns: 3">
+            <label class="tile"><input type="radio" name="quick" value="NRT"><span>東京<small>日本</small></span></label>
+            <label class="tile"><input type="radio" name="quick" value="KIX"><span>大阪<small>日本</small></span></label>
+            <label class="tile"><input type="radio" name="quick" value="ICN"><span>首爾<small>韓國</small></span></label>
+            <label class="tile"><input type="radio" name="quick" value="BKK"><span>曼谷<small>泰國</small></span></label>
+            <label class="tile"><input type="radio" name="quick" value="OKA"><span>沖繩<small>日本</small></span></label>
+            <button type="button" id="other-place" class="tile" aria-haspopup="dialog"></button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><b>月份。</b>什麼時候出發？</legend>
+          <div id="months" class="tiles" style="--columns: 6"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><b>行程。</b>幾天後回來？</legend>
+          <div class="segments" style="--count: 2">
+            <label><input type="radio" name="trip" value="round" checked>來回</label>
+            <label><input type="radio" name="trip" value="oneway">單程</label>
+          </div>
+          <div id="stay-field" class="row">
+            <label><input name="stay" type="number" min="1" max="60" value="5" required inputmode="numeric">天後回來</label>
+            <div class="stepper" data-for="stay">
+              <button type="button" value="-1" aria-label="少一天"></button>
+              <button type="button" value="1" aria-label="多一天"></button>
+            </div>
+          </div>
+        </fieldset>
+
+        <details class="more">
+          <summary><b>更多條件</b><span id="more-summary"></span></summary>
+          <div class="segments" style="--count: 3" role="radiogroup" aria-label="轉機">
+            <label><input type="radio" name="stops" value="any" checked>不限轉機</label>
+            <label><input type="radio" name="stops" value="0">只要直飛</label>
+            <label><input type="radio" name="stops" value="1">最多轉 1 次</label>
+          </div>
+          <div class="row">
+            <label for="cabin">艙等</label>
+            <select id="cabin" name="cabin">
+              <option value="economy">經濟艙</option>
+              <option value="premium_economy">豪華經濟艙</option>
+              <option value="business">商務艙</option>
+              <option value="first">頭等艙</option>
+            </select>
+          </div>
+          <div class="row">
+            <label><input name="adults" type="number" min="1" max="9" value="1" required inputmode="numeric">位大人</label>
+            <div class="stepper" data-for="adults">
+              <button type="button" value="-1" aria-label="少一位"></button>
+              <button type="button" value="1" aria-label="多一位"></button>
+            </div>
+          </div>
+        </details>
+
+        <div class="submit">
+          <button id="submit" class="primary">查最低價</button>
+        </div>
+      </form>
+
+      <div id="calendar" class="calendar">
+        <h2 id="month-title"></h2>
+        <p id="month-note" class="note" role="status"></p>
+        <div id="grid" class="grid"></div>
+        <p id="tip" class="tip" hidden>點其他日期，就能比較那天的票價。<button type="button" class="close" aria-label="知道了"></button></p>
+        <div id="day" aria-live="polite"></div>
+        <div id="track-row" class="track" hidden>
+          <div>
+            <p><b>想等更低的價格？</b></p>
+            <p id="track-note" class="note"></p>
+          </div>
+          <button type="button" id="track" class="secondary">追蹤這個月</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fares" class="fares" hidden></div>
+  </section>
+
+  <section id="tracking" class="band" aria-labelledby="tracking-title">
+    <div class="wrap">
+      <h2 id="tracking-title"><b>追蹤。</b><span>出現新低價，</span><span>就寄信通知。</span></h2>
+      <div id="mail" class="mail"></div>
+      <div id="trackers" class="trackers"></div>
+    </div>
+  </section>
+
+  <section id="countries" class="wrap" aria-labelledby="countries-title">
+    <h2 id="countries-title"><b>各國票價。</b><span>點一下，</span><span>看那個月每天的價格。</span></h2>
+    <p id="countries-note" class="note"></p>
+    <ul id="priced" class="countries"></ul>
+    <details class="others">
+      <summary>還沒列出票價的國家</summary>
+      <div id="unpriced" class="regions"></div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>票價來自 Ignav 和 Google Flights，隨時會變動，訂票前請以航空公司或旅行社頁面的金額為準。</p>
+  <p id="usage"></p>
+  <button type="button" id="sign-out" class="link">登出</button>
+</footer>
+</div>
+
+<dialog id="picker" class="sheet" aria-labelledby="picker-title">
+  <div class="sheet-head">
+    <h2 id="picker-title">想去哪裡？</h2>
+    <button type="button" id="picker-close" class="close" aria-label="關閉"></button>
+  </div>
+  <input id="picker-search" type="search" placeholder="國家、城市或機場代碼" aria-label="搜尋目的地" autocomplete="off" spellcheck="false">
+  <div id="picker-list" class="regions"></div>
+</dialog>
+
+<dialog id="guide" class="sheet guide" aria-labelledby="guide-title">
+  <img src="icon.svg" alt="" width="76" height="76">
+  <h2 id="guide-title">歡迎使用哪天飛</h2>
+  <ol>
+    <li>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35s11-9.4 11-18a11 11 0 1 0-22 0c0 8.6 11 18 11 18Z"/><circle cx="20" cy="17" r="4"/></svg>
+      <h3>選條件</h3>
+      <p>選出發地、目的地和月份，再按「查最低價」。</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5.5" y="8" width="29" height="26" rx="6"/><path d="M5.5 16h29M13 4.5v6M27 4.5v6"/><circle class="solid" cx="25.5" cy="25" r="4.2"/></svg>
+      <h3>挑日子</h3>
+      <p>紅色圓圈是最便宜的一天。點其他日子可以比較，再按「看這天的航班」。</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5a10 10 0 0 0-10 10c0 9-4 12-4 14h28c0-2-4-5-4-14A10 10 0 0 0 20 5ZM16 33.5a4.2 4.2 0 0 0 8 0"/></svg>
+      <h3>等降價</h3>
+      <p>還不急著買，就按「追蹤這個月」。出現新低價會寄信通知，電腦關機也會繼續查。</p>
+    </li>
+  </ol>
+  <form method="dialog"><button class="primary">開始使用</button></form>
+</dialog>
+
+<dialog id="ask" class="alert" aria-labelledby="ask-title">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <div><button value="no">取消</button><button id="ask-yes" value="yes"></button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" popover="manual"></div>
+<noscript>這個網站需要開啟 JavaScript 才能使用。</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

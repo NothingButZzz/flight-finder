@@ -1,0 +1,129 @@
+import { $, h, act, api, dateTime, dayName, duration, money } from './util.js';
+import { updateUsage } from './status.js';
+
+const PAGE = 10;
+const box = $('fares');
+let latest = 0; // 最後一次查詢的編號，用來忽略比較晚回來的舊結果
+
+export function hideFares() {
+  latest += 1;
+  box.hidden = true;
+}
+
+/** 列出某一天出發的航班。day 是月曆上那一天的資料。 */
+export async function showFares(query, day) {
+  latest += 1;
+  const id = latest;
+  const { origin, destination, cabin, adults, maxStops } = query;
+  const title = h('h2', {}, h('b', {}, `${dayName(day.date)}的航班。`), day.returnDate ? `${dayName(day.returnDate)}回來。` : '單程。');
+  box.replaceChildren(title, h('p', { class: 'note', role: 'status' }, '正在查各家航空公司和旅行社的票價，通常需要十幾秒。'));
+  box.hidden = false;
+  box.scrollIntoView();
+  let content;
+  try {
+    content = fareList(await api('POST', 'fares', {
+      origin, destination, cabin, adults, maxStops, departDate: day.date, returnDate: day.returnDate,
+    }));
+  } catch (err) {
+    content = [h('p', { class: 'message', role: 'alert' }, err.message)];
+  }
+  if (id === latest) box.replaceChildren(title, ...content);
+  updateUsage();
+}
+
+function fareList({ fares, problems, insights, observedAt }) {
+  const notes = problems.map((p) => h('p', { class: 'message' }, `部分結果沒有查到：${p}`));
+  if (!fares.length) return [...notes, h('p', { class: 'note' }, '這一天目前查不到可以訂的航班，請選月曆上的其他日子。')];
+
+  // 同一班去程常配上幾十種回程，先只列最便宜的組合，才看得出各家差異
+  const seen = new Set();
+  const distinct = fares.filter((f) => {
+    const key = f.outbound.flights.join('+') || f;
+    return !seen.has(key) && seen.add(key);
+  });
+  const [low, high] = insights?.typical ?? [];
+  const list = h('ul', { class: 'fare-list' });
+  const more = h('button', { type: 'button', class: 'secondary' });
+  const all = h('button', { type: 'button', class: 'link' }, `列出全部 ${fares.length} 種去回程組合`);
+  const show = (shown, count) => {
+    list.replaceChildren(...shown.slice(0, count).map((f) => fareRow(f, f === fares[0] && f.verified)));
+    more.hidden = count >= shown.length;
+    more.textContent = `再顯示 ${Math.min(PAGE, shown.length - count)} 班`;
+    more.onclick = () => show(shown, count + PAGE);
+  };
+  all.hidden = distinct.length === fares.length;
+  all.onclick = () => {
+    all.hidden = true;
+    show(fares, PAGE);
+  };
+  show(distinct, PAGE);
+  return [
+    h('p', { class: 'note' }, `共 ${distinct.length} 班，從最便宜的開始列。${dateTime(observedAt)} 查到。`,
+      low ? `這個日期的一般票價是 ${money(low)} 到 ${money(high)}。` : ''),
+    ...notes, list, h('div', { class: 'more-fares' }, more, all),
+  ];
+}
+
+function fareRow(f, lowest) {
+  const day = (time) => time?.slice(0, 10) ?? '';
+  const clock = (time) => time?.slice(11, 16) ?? '';
+  const leg = (name, l) => h('div', { class: 'leg' },
+    h('span', { class: 'note' }, name),
+    h('div', {},
+      h('p', { class: 'times' }, `${clock(l.departAt)} – ${clock(l.arriveAt)}`,
+        day(l.arriveAt) > day(l.departAt) ? h('small', {}, `${dayName(day(l.arriveAt))}抵達`) : null),
+      h('p', { class: 'note' }, [l.carrier, l.flights.join('、')].filter(Boolean).join(' '))),
+    h('div', {},
+      h('p', {}, l.via.length ? `轉機 ${l.via.length} 次` : '直飛'),
+      h('p', { class: 'note' }, [duration(l.minutes), l.via.length ? `經 ${l.via.join('、')}` : ''].filter(Boolean).join('，'))),
+    h('span', { class: 'note' }, `${l.from} – ${l.to}`));
+  const notes = [
+    f.oneWay ? null : '來回總價',
+    f.verified ? null : '價格待確認',
+    f.checkedBags > 0 ? `含 ${f.checkedBags} 件託運行李` : null,
+  ].filter(Boolean).join('，');
+  const booking = h('div', { class: 'booking', tabindex: '-1', hidden: true });
+  const google = f.source === 'google';
+  const button = google
+    ? f.url && h('a', { class: 'secondary', href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '到 Google 看')
+    : h('button', { type: 'button', class: 'secondary', onclick: () => act(button, () => showBooking(button, booking, f.id)) }, '去哪裡訂');
+  return h('li', { class: 'fare' },
+    h('div', { class: 'legs' },
+      leg('去程', f.outbound),
+      f.inbound ? leg('回程', f.inbound) : null,
+      !f.inbound && !f.oneWay ? h('p', { class: 'note' }, '回程航班在 Google Flights 選擇。') : null),
+    h('div', { class: 'fare-price' },
+      h('p', { class: lowest ? 'lowest' : null }, money(f.price)),
+      notes ? h('p', { class: 'note' }, notes) : null),
+    button, booking);
+}
+
+async function showBooking(button, booking, id) {
+  button.textContent = '查詢中';
+  try {
+    const { options } = await api('POST', 'booking', { id });
+    booking.replaceChildren(...bookingOptions(options));
+    booking.hidden = false;
+    booking.focus(); // 按鈕會消失，把鍵盤的位置移到結果
+    button.hidden = true;
+  } finally {
+    button.textContent = '去哪裡訂';
+    updateUsage();
+  }
+}
+
+function bookingOptions(options) {
+  if (!options.length) return [h('p', {}, '這個航班目前沒有訂票連結，可以直接到航空公司網站查詢。')];
+  const split = options.some((o) => o.legs.includes('inbound'));
+  const whole = options.some((o) => o.legs.length === 2);
+  const heading = (legs) => (legs.length === 2 ? '去程和回程一起訂' : legs[0] === 'inbound' ? '只訂回程' : '只訂去程');
+  return [
+    ...(split && !whole ? [h('p', {}, '這是兩張分開的單程票，去程和回程要各訂一次。')] : []),
+    ...options.map((o) => h('section', {},
+      split ? h('h3', {}, heading(o.legs)) : null,
+      h('ul', {}, o.links.map((l) => h('li', {},
+        h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.provider),
+        h('span', {}, l.price ? money(l.price) : '價格請看網站'),
+        h('span', { class: 'note' }, [l.airline ? '航空公司官網' : '旅行社', l.fare].filter(Boolean).join('，'))))))),
+  ];
+}
