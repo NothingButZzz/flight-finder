@@ -1,16 +1,11 @@
-import { $, h, act, api, toast } from './util.js';
-
-const IGNAV_FREE = 1000; // 註冊時送一次，不會每個月重來
-
-/** 網站目前的設定和用量，由 refreshStatus 更新 */
-export const status = {};
+import { $, h, act, api, dayName, toast } from './util.js';
 
 export async function refreshStatus() {
-  Object.assign(status, await api('GET', 'status'));
-  const { usage, limits, testMode, mail, alertTo } = status;
+  const { usage: { google, ignavUsed }, testMode, mail, alertTo } = await api('GET', 'status');
   $('test-banner').hidden = !testMode;
-  $('usage').textContent = `Ignav 的免費額度共 ${IGNAV_FREE.toLocaleString('en-US')} 次，已用 ${usage.ignavTotal.toLocaleString('en-US')} 次。`
-    + `Google Flights 每個月最多查 ${limits.serpapi} 次，這個月已用 ${usage.serpapiMonth} 次。`;
+  $('usage').textContent = `${google
+    ? `免費查價次數還剩 ${google.left} 次，${dayName(google.renews)}會補滿 ${google.total} 次。`
+    : '目前查不到免費查價次數還剩多少。'}不夠時會改用備用的 Ignav，它只送一次 1,000 次，已用 ${ignavUsed} 次。`;
   $('mail').replaceChildren(...(mail ? [
     h('p', {}, `通知會寄到 ${alertTo.join('、')}。`),
     h('button', { type: 'button', class: 'link', onclick: (e) => act(e.target, sendTest) }, '寄一封測試信給我自己'),
@@ -22,9 +17,5 @@ async function sendTest() {
   toast(`測試信已寄到 ${sentTo}。`);
 }
 
-/** 查價會用掉額度，用完後更新畫面上的數字。更新失敗不影響查到的結果。 */
+/** 查價會用掉次數，查完後更新畫面上的數字。更新失敗不影響查到的結果。 */
 export const updateUsage = () => refreshStatus().catch(() => {});
-
-/** 自動查價的頻率，例如「3 小時」 */
-export const interval = () =>
-  (status.intervalMinutes % 60 ? `${status.intervalMinutes} 分鐘` : `${status.intervalMinutes / 60} 小時`);

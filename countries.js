@@ -13,7 +13,7 @@ export async function loadCountries() {
   render([], `正在讀取從${originName(code)}出發的票價。`);
   try {
     const { places } = await api('GET', `overview?origin=${code}`);
-    if (id === latest) render(places, `從${originName(code)}出發，未來半年內、停留約一週的來回票價。資料來自 Google Flights，每天更新。`);
+    if (id === latest) render(places, `從${originName(code)}出發，未來半年內、停留約一週的來回票價。資料來自 Google Flights，每 3 天更新。`);
   } catch (err) {
     if (id === latest) render([], err.message);
   }

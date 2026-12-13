@@ -5,7 +5,7 @@ import {
 import { ORIGINS, originName, place } from './places.js';
 import { openPicker } from './picker.js';
 import { hideFares, showFares } from './fares.js';
-import { interval, refreshStatus, status, updateUsage } from './status.js';
+import { updateUsage } from './status.js';
 import { showTrackers } from './tracking.js';
 
 const MONTHS = 11; // 航空公司大約開賣到 11 個月後
@@ -134,7 +134,6 @@ async function search() {
   if ($('calendar').getBoundingClientRect().top > innerHeight / 2) $('calendar').scrollIntoView();
   let problem = '這個月查不到符合條件的票價。可以換個月份，或放寬轉機次數。';
   try {
-    if (!status.intervalMinutes) await refreshStatus();
     const { days, observedAt } = await api('POST', 'calendar', query);
     if (id !== latest) return;
     const priced = days.filter((d) => d.price);
@@ -183,9 +182,7 @@ function renderMonth() {
   $('track-row').hidden = !result;
   $('tip').hidden = !result || saved.get('tip') === 'seen';
   if (result) {
-    const perDay = Math.round(2 * 24 * 60 / status.intervalMinutes);
     $('month-note').textContent = `每一格是那天出發的最低票價。紅圈最便宜，綠字也算便宜。${dateTime(result.observedAt)} 查到。`;
-    $('track-note').textContent = `每 ${interval()}查一次，出現新低價就寄信。一天約用 ${perDay} 次額度。`;
   }
   renderDay();
 }
@@ -229,8 +226,7 @@ $('track').addEventListener('click', () => act($('track'), async () => {
   const { query } = result;
   const trip = query.stayDays ? `來回 ${query.stayDays} 天` : '單程';
   const label = `${originName(query.origin)}到${place(query.destination).city}，${trip}`;
-  const { trackers } = await api('POST', 'trackers', { ...query, label });
-  showTrackers(trackers);
+  showTrackers(await api('POST', 'trackers', { ...query, label }));
   toast(`開始追蹤「${label}」。`);
   $('tracking').scrollIntoView();
 }));

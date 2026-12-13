@@ -21,7 +21,7 @@ export async function showFares(query, day) {
   box.scrollIntoView();
   let content;
   try {
-    content = fareList(await api('POST', 'fares', {
+    content = fareList(day, await api('POST', 'fares', {
       origin, destination, cabin, adults, maxStops, departDate: day.date, returnDate: day.returnDate,
     }));
   } catch (err) {
@@ -31,7 +31,7 @@ export async function showFares(query, day) {
   updateUsage();
 }
 
-function fareList({ fares, problems, insights, observedAt }) {
+function fareList(day, { fares, problems, typical, pastLow, observedAt }) {
   const notes = problems.map((p) => h('p', { class: 'message' }, `部分結果沒有查到：${p}`));
   if (!fares.length) return [...notes, h('p', { class: 'note' }, '這一天目前查不到可以訂的航班，請選月曆上的其他日子。')];
 
@@ -41,7 +41,6 @@ function fareList({ fares, problems, insights, observedAt }) {
     const key = f.outbound.flights.join('+') || f;
     return !seen.has(key) && seen.add(key);
   });
-  const [low, high] = insights?.typical ?? [];
   const list = h('ul', { class: 'fare-list' });
   const more = h('button', { type: 'button', class: 'secondary' });
   const all = h('button', { type: 'button', class: 'link' }, `列出全部 ${fares.length} 種去回程組合`);
@@ -57,11 +56,20 @@ function fareList({ fares, problems, insights, observedAt }) {
     show(fares, PAGE);
   };
   show(distinct, PAGE);
+  const context = [
+    pastLow && `過去兩個月最低 ${money(pastLow)}`,
+    typical && `一般在 ${money(typical[0])} 到 ${money(typical[1])} 之間`,
+  ].filter(Boolean).join('，');
+  const now = fares[0].price;
+  const google = fares.some((f) => f.source === 'google');
   return [
-    h('p', { class: 'note' }, `共 ${distinct.length} 班，從最便宜的開始列。${dateTime(observedAt)} 查到。`,
-      low ? `這個日期的一般票價是 ${money(low)} 到 ${money(high)}。` : ''),
+    h('p', { class: 'note' }, `共 ${distinct.length} 班，從最便宜的開始列。${dateTime(observedAt)} 查到。`),
+    context && h('p', { class: 'note' }, `這組日期的票價，${context}。`),
+    google && now > day.price && h('p', { class: 'note' },
+      `月曆上的 ${money(day.price)} 是 Google 稍早的價格，現在最低是 ${money(now)}。`),
+    google && day.returnDate && h('p', { class: 'note' }, '價格都是來回總價。沒列出回程的，到 Google Flights 再選回程時間。'),
     ...notes, list, h('div', { class: 'more-fares' }, more, all),
-  ];
+  ].filter(Boolean);
 }
 
 function fareRow(f, lowest) {
@@ -78,7 +86,6 @@ function fareRow(f, lowest) {
       h('p', { class: 'note' }, [duration(l.minutes), l.via.length ? `經 ${l.via.join('、')}` : ''].filter(Boolean).join('，'))),
     h('span', { class: 'note' }, `${l.from} – ${l.to}`));
   const notes = [
-    f.oneWay ? null : '來回總價',
     f.verified ? null : '價格待確認',
     f.checkedBags > 0 ? `含 ${f.checkedBags} 件託運行李` : null,
   ].filter(Boolean).join('，');
@@ -90,8 +97,7 @@ function fareRow(f, lowest) {
   return h('li', { class: 'fare' },
     h('div', { class: 'legs' },
       leg('去程', f.outbound),
-      f.inbound ? leg('回程', f.inbound) : null,
-      !f.inbound && !f.oneWay ? h('p', { class: 'note' }, '回程航班在 Google Flights 選擇。') : null),
+      f.inbound ? leg('回程', f.inbound) : null),
     h('div', { class: 'fare-price' },
       h('p', { class: lowest ? 'lowest' : null }, money(f.price)),
       notes ? h('p', { class: 'note' }, notes) : null),
