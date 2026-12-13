@@ -322,7 +322,8 @@ h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); line-height: 1.1; }
 .chart-label b { margin-right: 8px; font-weight: 600; }
 
 /* ---------- 各國 ---------- */
-#countries { padding-block: 80px; }
+/* 捲到這裡才載入內容，先留一個畫面的高度，從選單點過來才會停在標題 */
+#countries { min-height: 100svh; padding-block: 80px; }
 #countries > .note { margin-top: 10px; }
 .countries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 48px; margin-top: 26px; }
 .countries button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); }
