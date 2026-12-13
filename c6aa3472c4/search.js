@@ -50,6 +50,13 @@ function setPlace(name, code) {
   if (name === 'origin') document.dispatchEvent(new CustomEvent('originchange', { detail: code }));
 }
 
+/** 使用者選了地點。選到和另一邊相同的地方，代表要飛相反方向，就把兩邊對調。 */
+function choosePlace(name, code) {
+  const other = name === 'origin' ? 'destination' : 'origin';
+  if (code === route[other]) setPlace(other, route[name]);
+  setPlace(name, code);
+}
+
 function showConditions() {
   const oneWay = fields.trip.value === 'oneway';
   $('stay-field').hidden = oneWay;
@@ -73,7 +80,7 @@ function readQuery() {
 }
 
 form.addEventListener('change', (e) => {
-  if (e.target.name in route) setPlace(e.target.name, e.target.value);
+  if (e.target.name in route) choosePlace(e.target.name, e.target.value);
   showConditions();
   reset();
 });
@@ -83,7 +90,7 @@ form.addEventListener('submit', (e) => {
 });
 for (const [name, title] of [['origin', '從哪裡出發？'], ['destination', '想去哪裡？']]) {
   $(`other-${name}`).addEventListener('click', () => openPicker(title, (code) => {
-    setPlace(name, code);
+    choosePlace(name, code);
     reset();
   }));
 }
@@ -99,7 +106,7 @@ for (const stepper of form.querySelectorAll('.stepper')) {
 
 /** 從各國票價點進來：換成那個地點和日期，直接查。 */
 export function searchPlace({ code, departDate, returnDate }) {
-  setPlace('destination', code);
+  choosePlace('destination', code);
   const month = departDate?.slice(0, 7);
   if ([...fields.month].some((r) => r.value === month)) fields.month.value = month;
   if (returnDate) {

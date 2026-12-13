@@ -16,7 +16,11 @@ async function load() {
   render([], `正在讀取從${city}出發的票價。`);
   try {
     const { places } = await api('GET', `overview?origin=${code}`);
-    if (code === origin) render(places, `從${city}出發，未來半年內、停留約一週的來回票價。資料來自 Google Flights，每 3 天更新。`);
+    if (code === origin) {
+      render(places, places.length
+        ? `從${city}出發，未來半年內、停留約一週的來回票價。資料來自 Google Flights，每 3 天更新。`
+        : `目前沒有從${city}出發的各國票價。可以打開下面的「還沒列出票價的國家」，選一個地方查每天的票價。`);
+    }
   } catch (err) {
     if (code === loaded) loaded = null; // 下次捲到這裡再試
     if (code === origin) render([], err.message);
