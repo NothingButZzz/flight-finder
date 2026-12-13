@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>哪天飛：從台灣出發的最低票價</title>
+<title>哪天飛：整個月每天的最低票價</title>
 <meta name="description" content="選好地點和月份，整個月每天的票價一次看完，出現新低價就寄信通知。">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://dxtvxzxtxjedruqjwfoh.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'self'">
@@ -53,19 +53,21 @@
     <div class="store">
       <form id="form" class="choices" autocomplete="off">
         <fieldset>
-          <legend><b>出發地。</b>從哪個機場出發？</legend>
-          <div id="origins" class="tiles" style="--columns: 5"></div>
+          <legend><b>出發地。</b>從哪裡出發？</legend>
+          <div class="tiles" style="--columns: 3">
+            <button type="button" id="other-origin" class="tile" aria-haspopup="dialog"></button>
+          </div>
         </fieldset>
 
         <fieldset>
           <legend><b>目的地。</b>想去哪裡？</legend>
           <div class="tiles" style="--columns: 3">
-            <label class="tile"><input type="radio" name="quick" value="NRT"><span>東京<small>日本</small></span></label>
-            <label class="tile"><input type="radio" name="quick" value="KIX"><span>大阪<small>日本</small></span></label>
-            <label class="tile"><input type="radio" name="quick" value="ICN"><span>首爾<small>韓國</small></span></label>
-            <label class="tile"><input type="radio" name="quick" value="BKK"><span>曼谷<small>泰國</small></span></label>
-            <label class="tile"><input type="radio" name="quick" value="OKA"><span>沖繩<small>日本</small></span></label>
-            <button type="button" id="other-place" class="tile" aria-haspopup="dialog"></button>
+            <label class="tile"><input type="radio" name="destination" value="NRT"><span>東京<small>日本</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="KIX"><span>大阪<small>日本</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="ICN"><span>首爾<small>韓國</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="BKK"><span>曼谷<small>泰國</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="OKA"><span>沖繩<small>日本</small></span></label>
+            <button type="button" id="other-destination" class="tile" aria-haspopup="dialog"></button>
           </div>
         </fieldset>
 
@@ -167,10 +169,10 @@
 
 <dialog id="picker" class="sheet" aria-labelledby="picker-title">
   <div class="sheet-head">
-    <h2 id="picker-title">想去哪裡？</h2>
+    <h2 id="picker-title"></h2>
     <button type="button" id="picker-close" class="close" aria-label="關閉"></button>
   </div>
-  <input id="picker-search" type="search" placeholder="國家、城市或機場代碼" aria-label="搜尋目的地" autocomplete="off" spellcheck="false">
+  <input id="picker-search" type="search" placeholder="國家、城市或機場代碼" aria-label="搜尋地點" autocomplete="off" spellcheck="false">
   <div id="picker-list" class="regions"></div>
 </dialog>
 
