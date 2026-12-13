@@ -2,7 +2,7 @@ import {
   $, h, CABINS, WEEK, act, addDays, addMonths, api, dateTime, dayName, daysBetween, money, monthEnd, monthName,
   saved, toast, today, weekday,
 } from './util.js';
-import { ORIGINS, place } from './places.js';
+import { ORIGINS, originName, place } from './places.js';
 import { openPicker } from './picker.js';
 import { hideFares, showFares } from './fares.js';
 import { updateUsage } from './status.js';
@@ -12,7 +12,7 @@ const MONTHS = 11; // 航空公司大約開賣到 11 個月後
 const form = $('form');
 const fields = form.elements;
 
-const route = {}; // 選好的機場代碼：{ origin, destination }
+let destination = 'NRT';
 let result = null; // 查到的票價：{ query, days: Map(日期 → 那天的票價), lowest, observedAt }
 let selected = null;
 let latest = 0; // 最後一次查詢的編號，用來忽略比較晚回來的舊結果
@@ -21,33 +21,30 @@ let latest = 0; // 最後一次查詢的編號，用來忽略比較晚回來的�
 export function setupSearch() {
   const tile = (name, value, text, note) => h('label', { class: 'tile' },
     h('input', { type: 'radio', name, value }), h('span', {}, text, h('small', {}, note)));
-  $('other-origin').before(...ORIGINS.map(([city, code]) => tile('origin', code, city.replace('台北', ''), code)));
+  $('origins').append(...ORIGINS.map(([code, name]) => tile('origin', code, name.replace('台北', ''), code)));
   const months = Array.from({ length: MONTHS }, (_, i) => addMonths(today().slice(0, 7), i));
   $('months').append(...months.map((m) => tile('month', m, `${Number(m.slice(5))} 月`, m.slice(0, 4))));
 
   const last = saved.get('conditions') ?? {};
-  setPlace('origin', last.origin ?? 'TPE');
-  setPlace('destination', last.destination ?? 'NRT');
+  fields.origin.value = last.origin ?? 'TPE';
   fields.month.value = months.includes(last.month) ? last.month : months[1];
   fields.trip.value = last.trip ?? 'round';
   fields.stay.value = last.stay ?? 5;
   fields.stops.value = last.stops ?? 'any';
   fields.cabin.value = last.cabin ?? 'economy';
   fields.adults.value = last.adults ?? 1;
+  setDestination(last.destination ?? destination);
   showConditions();
   reset();
 }
 
-/** 設定出發地或目的地。不在常用按鈕裡的地點，顯示在最後一格。 */
-function setPlace(name, code) {
-  route[name] = code;
-  const quick = [...fields[name]].find((r) => r.value === code);
-  for (const r of fields[name]) r.checked = r === quick;
+function setDestination(code) {
+  destination = code;
+  const quick = [...fields.quick].find((r) => r.value === code);
+  for (const r of fields.quick) r.checked = r === quick;
   const { city, country } = place(code);
-  const other = $(`other-${name}`);
-  other.classList.toggle('on', !quick);
-  other.replaceChildren(...(quick ? ['其他地方', h('small', {}, '搜尋')] : [city, h('small', {}, country ?? '機場代碼')]));
-  if (name === 'origin') document.dispatchEvent(new CustomEvent('originchange', { detail: code }));
+  $('other-place').classList.toggle('on', !quick);
+  $('other-place').replaceChildren(...(quick ? ['其他地方', h('small', {}, '搜尋')] : [city, h('small', {}, country ?? '機場代碼')]));
 }
 
 function showConditions() {
@@ -62,7 +59,8 @@ function readQuery() {
   const month = fields.month.value;
   const first = `${month}-01`;
   return {
-    ...route,
+    origin: fields.origin.value,
+    destination,
     start: first < today() ? today() : first,
     end: monthEnd(month),
     stayDays: fields.trip.value === 'oneway' ? null : Number(fields.stay.value),
@@ -73,7 +71,7 @@ function readQuery() {
 }
 
 form.addEventListener('change', (e) => {
-  if (e.target.name in route) setPlace(e.target.name, e.target.value);
+  if (e.target.name === 'quick') setDestination(e.target.value);
   showConditions();
   reset();
 });
@@ -81,12 +79,10 @@ form.addEventListener('submit', (e) => {
   e.preventDefault();
   search();
 });
-for (const [name, title] of [['origin', '從哪裡出發？'], ['destination', '想去哪裡？']]) {
-  $(`other-${name}`).addEventListener('click', () => openPicker(title, (code) => {
-    setPlace(name, code);
-    reset();
-  }));
-}
+$('other-place').addEventListener('click', () => openPicker((code) => {
+  setDestination(code);
+  reset();
+}));
 for (const stepper of form.querySelectorAll('.stepper')) {
   const input = fields[stepper.dataset.for];
   stepper.addEventListener('click', (e) => {
@@ -99,7 +95,7 @@ for (const stepper of form.querySelectorAll('.stepper')) {
 
 /** 從各國票價點進來：換成那個地點和日期，直接查。 */
 export function searchPlace({ code, departDate, returnDate }) {
-  setPlace('destination', code);
+  setDestination(code);
   const month = departDate?.slice(0, 7);
   if ([...fields.month].some((r) => r.value === month)) fields.month.value = month;
   if (returnDate) {
@@ -127,7 +123,7 @@ async function search() {
   const id = latest;
   const query = readQuery();
   saved.set('conditions', {
-    ...route, month: fields.month.value, trip: fields.trip.value, stay: fields.stay.value,
+    origin: query.origin, destination, month: fields.month.value, trip: fields.trip.value, stay: fields.stay.value,
     stops: fields.stops.value, cabin: query.cabin, adults: query.adults,
   });
   $('submit').disabled = true;
@@ -229,7 +225,7 @@ function renderDay() {
 $('track').addEventListener('click', () => act($('track'), async () => {
   const { query } = result;
   const trip = query.stayDays ? `來回 ${query.stayDays} 天` : '單程';
-  const label = `${place(query.origin).city}到${place(query.destination).city}，${trip}`;
+  const label = `${originName(query.origin)}到${place(query.destination).city}，${trip}`;
   showTrackers(await api('POST', 'trackers', { ...query, label }));
   toast(`開始追蹤「${label}」。`);
   $('tracking').scrollIntoView();

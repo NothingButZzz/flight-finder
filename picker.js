@@ -31,10 +31,9 @@ function render() {
     : [h('p', { class: 'note' }, '找不到這個地方。可以輸入三個英文字母的機場代碼，例如 NRT。')]));
 }
 
-/** 打開選地點的視窗，選好後呼叫 pick(機場代碼)。 */
-export function openPicker(title, pick) {
+/** 打開選目的地的視窗，選好後呼叫 pick(機場代碼)。 */
+export function openPicker(pick) {
   onPick = pick;
-  $('picker-title').textContent = title;
   $('picker-search').value = '';
   render();
   $('picker').showModal();

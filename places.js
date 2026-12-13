@@ -1,12 +1,10 @@
-// 畫面上直接列出的出發地：[城市, 機場代碼]
 export const ORIGINS = [
-  ['台北桃園', 'TPE'], ['台北松山', 'TSA'], ['台中', 'RMQ'], ['高雄', 'KHH'], ['台南', 'TNN'],
+  ['TPE', '台北桃園'], ['TSA', '台北松山'], ['RMQ', '台中'], ['KHH', '高雄'], ['TNN', '台南'],
 ];
 
 // [地區, [[國家, [[城市, 機場代碼], ...]], ...]]
 export const REGIONS = [
-  ['東亞', [
-    ['台灣', ORIGINS],
+  ['東北亞', [
     ['日本', [['東京成田', 'NRT'], ['東京羽田', 'HND'], ['大阪關西', 'KIX'], ['名古屋', 'NGO'], ['福岡', 'FUK'], ['札幌', 'CTS'], ['沖繩', 'OKA'], ['仙台', 'SDJ'], ['廣島', 'HIJ'], ['高松', 'TAK'], ['熊本', 'KMJ'], ['鹿兒島', 'KOJ'], ['函館', 'HKD'], ['小松', 'KMQ'], ['岡山', 'OKJ']]],
     ['韓國', [['首爾仁川', 'ICN'], ['首爾金浦', 'GMP'], ['釜山', 'PUS'], ['濟州', 'CJU'], ['大邱', 'TAE'], ['清州', 'CJJ']]],
     ['蒙古', [['烏蘭巴托', 'UBN']]],
@@ -90,3 +88,4 @@ const BY_CODE = new Map(REGIONS.flatMap(([region, countries]) =>
   countries.flatMap(([country, cities]) => cities.map(([city, code]) => [code, { region, country, city, code }]))));
 
 export const place = (code) => BY_CODE.get(code) ?? { region: null, country: null, city: code, code };
+export const originName = (code) => ORIGINS.find(([c]) => c === code)?.[1] ?? code;

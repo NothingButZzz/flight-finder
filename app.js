@@ -2,7 +2,7 @@ import { $, api, saved, toast } from './util.js';
 import { refreshStatus } from './status.js';
 import { setupSearch } from './search.js';
 import { loadTrackers } from './tracking.js';
-import './countries.js';
+import { loadCountries } from './countries.js';
 
 const dialogs = document.querySelectorAll('dialog');
 
@@ -61,6 +61,7 @@ function open() {
   if (!ready) setupSearch();
   ready = true;
   loadTrackers();
+  loadCountries();
   if (saved.get('guide') !== 'seen') $('guide').showModal();
   refreshStatus().catch((err) => saved.get('token') && toast(err.message));
 }
