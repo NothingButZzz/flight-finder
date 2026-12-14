@@ -62,7 +62,8 @@ function showConditions() {
   $('stay-field').hidden = oneWay;
   fields.stay.disabled = oneWay;
   const stops = { any: '不限轉機', 0: '只要直飛', 1: '最多轉 1 次' }[fields.stops.value];
-  $('more-summary').textContent = `${stops}，${CABINS[fields.cabin.value]}，${fields.adults.value} 位大人`;
+  const adults = fields.adults.value ? `${fields.adults.value} 位大人` : '還沒填人數';
+  $('more-summary').textContent = `${stops}，${CABINS[fields.cabin.value]}，${adults}`;
 }
 
 function readQuery() {
@@ -104,18 +105,22 @@ for (const stepper of form.querySelectorAll('.stepper')) {
   });
 }
 
-/** 從各國票價點進來：換成那個地點和日期，直接查。 */
+/** 從各國票價點進來：換成那個地點，直接查。有票價的會連條件一起換成清單用的，價格才對得上。 */
 export function searchPlace({ code, departDate, returnDate }) {
   choosePlace('destination', code);
-  const month = departDate?.slice(0, 7);
-  if ([...fields.month].some((r) => r.value === month)) fields.month.value = month;
-  if (returnDate) {
-    fields.trip.value = 'round';
-    fields.stay.value = Math.max(1, daysBetween(departDate, returnDate));
+  if (departDate) {
+    const month = departDate.slice(0, 7);
+    if ([...fields.month].some((r) => r.value === month)) fields.month.value = month;
+    fields.trip.value = returnDate ? 'round' : 'oneway';
+    if (returnDate) fields.stay.value = Math.max(1, daysBetween(departDate, returnDate));
+    const before = $('more-summary').textContent;
+    Object.entries({ stops: 'any', cabin: 'economy', adults: 1 }).forEach(([name, value]) => { fields[name].value = value; });
+    showConditions();
+    const after = $('more-summary').textContent;
+    if (after !== before) toast(`已換成各國票價用的條件：${after}。`);
   }
-  showConditions();
   $('search').scrollIntoView();
-  search();
+  search(departDate);
 }
 
 // ---------- 月曆 ----------
@@ -125,10 +130,20 @@ function reset() {
   selected = null;
   hideFares();
   renderMonth();
+  searching(false); // 條件改了，不用等舊的查完
   $('month-note').textContent = '按「查最低價」，每天的票價會出現在這裡。';
 }
 
-async function search() {
+function searching(busy) {
+  $('submit').disabled = busy;
+  $('submit').textContent = busy ? '查詢中' : '查最低價';
+}
+
+/** 查整個月的票價。查完先選 date 那一天，沒有的話選最便宜的一天。 */
+async function search(date) {
+  // 沒填好的欄位如果收在「更多條件」裡，要先打開才指得出來，所以表單設成 novalidate，在這裡才檢查
+  const more = form.querySelector('input:invalid')?.closest('details');
+  if (more) more.open = true;
   if (!form.reportValidity()) return;
   reset();
   const id = latest;
@@ -137,8 +152,7 @@ async function search() {
     ...route, month: fields.month.value, trip: fields.trip.value, stay: fields.stay.value,
     stops: fields.stops.value, cabin: query.cabin, adults: query.adults,
   });
-  $('submit').disabled = true;
-  $('submit').textContent = '查詢中';
+  searching(true);
   $('grid').classList.add('loading');
   $('month-note').textContent = '正在比對整個月的票價，通常需要幾秒到一分鐘。';
   // 手機上月曆在條件下方，捲過去才看得到
@@ -151,14 +165,13 @@ async function search() {
     if (priced.length) {
       const lowest = priced.reduce((a, b) => (b.price < a.price ? b : a)).date;
       result = { query, days: new Map(priced.map((d) => [d.date, d])), lowest, observedAt };
-      selected = lowest;
+      selected = result.days.has(date) ? date : lowest;
       problem = null;
     }
   } catch (err) {
     problem = err.message;
   } finally {
-    $('submit').disabled = false;
-    $('submit').textContent = '查最低價';
+    if (id === latest) searching(false);
     updateUsage();
   }
   if (id !== latest) return;

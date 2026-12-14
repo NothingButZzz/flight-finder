@@ -40,6 +40,8 @@ function card(t) {
   };
   const stops = t.maxStops === null ? '' : t.maxStops === 0 ? '，直飛' : `，最多轉 ${t.maxStops} 次`;
   const atLow = t.latest && !t.baselineLeft && t.latest.price === t.low.price;
+  // 已經過去的日子曾經更便宜時，說清楚最低價只算還沒出發的日子
+  const since = t.low && !t.expired && t.history.some((p) => p.price < t.low.price) ? '還沒出發的日子裡，追蹤以來最低' : '追蹤以來最低';
   const situation = t.expired ? '出發日期已過，停止追蹤。'
     : t.checking ? '正在查價。'
       : t.active ? `下次查價 ${dateTime(Math.max(t.nextCheckAt, Date.now()))}。` : '已暫停。';
@@ -50,7 +52,7 @@ function card(t) {
       h('h3', {}, t.label),
       h('p', { class: 'note' }, `${dayName(t.windowStart)}到 ${dayName(t.windowEnd)}出發，${t.adults} 位大人，${CABINS[t.cabin]}${stops}`),
       t.latest ? h('p', { class: `price${atLow ? ' lowest' : ''}` }, money(t.latest.price)) : null,
-      t.latest ? h('p', { class: 'note' }, `${dayName(t.latest.departDate)}出發。追蹤以來最低 ${money(t.low.price)}。`) : null,
+      t.latest ? h('p', { class: 'note' }, `${dayName(t.latest.departDate)}出發。${since} ${money(t.low.price)}。`) : null,
       h('p', { class: 'state' }, [t.lastError, situation, baseline].filter(Boolean).join('')),
       t.alert ? h('p', { class: 'state' }, alertText(t.alert)) : null,
       h('div', { class: 'actions' },
@@ -66,8 +68,8 @@ const alertText = (a) => ({
   sent: `${dateTime(a.sentAt ?? a.createdAt)} 寄出 ${money(a.price)} 的新低價通知。`,
   pending: `${money(a.price)} 的新低價通知還沒寄出，會自動再試。${a.lastError ?? ''}`,
   sending: `正在寄出 ${money(a.price)} 的新低價通知。`,
-  failed: `${money(a.price)} 的新低價通知寄不出去。${a.lastError}`,
-  expired: `${dateTime(a.createdAt)} 出現新低價 ${money(a.price)}，但通知沒有寄出。`,
+  failed: `${money(a.price)} 的新低價通知寄不出去。${a.lastError}下次查價還是新低價的話，會再試。`,
+  expired: `${dateTime(a.createdAt)} 出現新低價 ${money(a.price)}，但通知沒有寄出。下次查價還是新低價的話，會再試。`,
   skipped: `${dateTime(a.createdAt)} 月曆出現 ${money(a.price)}，${a.lastError}，所以沒有寄信。`,
 }[a.status]);
 

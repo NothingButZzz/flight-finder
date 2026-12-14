@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Noto+Sans+TC:wght@400..700&display=swap">
-<link rel="stylesheet" href="c6aa3472c4/style.css">
+<link rel="stylesheet" href="9919b45e00/style.css">
 </head>
 <body>
 <p id="test-banner" class="test-banner" hidden>測試模式：畫面上的票價都是假資料。</p>
@@ -51,7 +51,7 @@
     <p class="lead"><span>選好地點和月份，</span><span>整個月每天的票價一次看完。</span></p>
 
     <div class="store">
-      <form id="form" class="choices" autocomplete="off">
+      <form id="form" class="choices" autocomplete="off" novalidate>
         <fieldset>
           <legend><b>出發地。</b>從哪裡出發？</legend>
           <div class="tiles" style="--columns: 3">
@@ -154,8 +154,8 @@
     <p id="countries-note" class="note"></p>
     <ul id="priced" class="countries"></ul>
     <details class="others">
-      <summary>還沒列出票價的國家</summary>
-      <div id="unpriced" class="regions"></div>
+      <summary>其他城市和國家</summary>
+      <div id="more-places" class="regions"></div>
     </details>
   </section>
 </main>
@@ -209,6 +209,6 @@
 
 <div id="toast" class="toast" role="status" popover="manual"></div>
 <noscript>這個網站需要開啟 JavaScript 才能使用。</noscript>
-<script type="module" src="c6aa3472c4/app.js"></script>
+<script type="module" src="9919b45e00/app.js"></script>
 </body>
 </html>

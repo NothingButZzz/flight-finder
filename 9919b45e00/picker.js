@@ -1,17 +1,12 @@
 import { $, h } from './util.js';
-import { REGIONS, place } from './places.js';
+import { findPlaces, place } from './places.js';
 
 /** 依地區列出國家和城市。skip 是不用列出的國家，pick 會收到選中的機場代碼。 */
-export function regionList({ term = '', skip = new Set(), pick }) {
-  const find = (text) => text.toLowerCase().includes(term.trim().toLowerCase());
-  return REGIONS.map(([region, countries]) => {
-    const rows = countries.filter(([country]) => !skip.has(country)).map(([country, cities]) => {
-      const shown = find(region + country) ? cities : cities.filter(([city, code]) => find(city + code));
-      return shown.length ? h('li', {}, h('span', {}, country), h('div', {}, shown.map(([city, code]) =>
-        h('button', { type: 'button', class: 'link', onclick: () => pick(code) }, city)))) : null;
-    }).filter(Boolean);
-    return rows.length ? h('section', {}, h('h3', {}, region), h('ul', {}, rows)) : null;
-  }).filter(Boolean);
+export function regionList({ term, skip = null, pick }) {
+  return findPlaces(term).map(([region, countries]) => h('section', {}, h('h3', {}, region), h('ul', {},
+    countries.filter(([country]) => country !== skip).map(([country, cities]) => h('li', {}, h('span', {}, country),
+      h('div', {}, cities.map(([city, code]) =>
+        h('button', { type: 'button', class: 'link', onclick: () => pick(code) }, city))))))));
 }
 
 let onPick;
