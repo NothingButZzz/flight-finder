@@ -2,7 +2,7 @@ import {
   $, h, CABINS, WEEK, act, addDays, addMonths, api, dateTime, dayName, daysBetween, money, monthEnd, monthName,
   saved, toast, today, weekday,
 } from './util.js';
-import { ORIGINS, place } from './places.js';
+import { ORIGINS, cityOf, place } from './places.js';
 import { openPicker } from './picker.js';
 import { hideFares, showFares } from './fares.js';
 import { updateUsage } from './status.js';
@@ -27,7 +27,7 @@ export function setupSearch() {
 
   const last = saved.get('conditions') ?? {};
   setPlace('origin', last.origin ?? 'TPE');
-  setPlace('destination', last.destination ?? 'NRT');
+  setPlace('destination', last.destination ?? '/m/07dfk');
   fields.month.value = months.includes(last.month) ? last.month : months[1];
   fields.trip.value = last.trip ?? 'round';
   fields.stay.value = last.stay ?? 5;
@@ -43,17 +43,17 @@ function setPlace(name, code) {
   route[name] = code;
   const quick = [...fields[name]].find((r) => r.value === code);
   for (const r of fields[name]) r.checked = r === quick;
-  const { city, country } = place(code);
+  const { city, country, whole } = place(code);
   const other = $(`other-${name}`);
   other.classList.toggle('on', !quick);
-  other.replaceChildren(...(quick ? ['其他地方', h('small', {}, '搜尋')] : [city, h('small', {}, country ?? '機場代碼')]));
+  other.replaceChildren(...(quick ? ['其他地方', h('small', {}, '搜尋')] : [city, h('small', {}, whole ? '全部機場' : country ?? '機場代碼')]));
   if (name === 'origin') document.dispatchEvent(new CustomEvent('originchange', { detail: code }));
 }
 
-/** 使用者選了地點。選到和另一邊相同的地方，代表要飛相反方向，就把兩邊對調。 */
+/** 使用者選了地點。選到和另一邊相同的城市，代表要飛相反方向，就把兩邊對調。 */
 function choosePlace(name, code) {
   const other = name === 'origin' ? 'destination' : 'origin';
-  if (code === route[other]) setPlace(other, route[name]);
+  if (cityOf(code) === cityOf(route[other])) setPlace(other, route[name]);
   setPlace(name, code);
 }
 

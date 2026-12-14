@@ -181,6 +181,7 @@ h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); line-height: 1.1; }
 }
 .segments:has(label:nth-child(2) :checked) { --at: 1; }
 .segments:has(label:nth-child(3) :checked) { --at: 2; }
+.segments:has(label:nth-child(4) :checked) { --at: 3; }
 .segments::before {
   content: "";
   position: absolute;
@@ -324,7 +325,8 @@ h1 { font-size: clamp(2.125rem, 5vw, 3.5rem); line-height: 1.1; }
 /* ---------- 各國 ---------- */
 /* 捲到這裡才載入內容，先留一個畫面的高度，從選單點過來才會停在標題 */
 #countries { min-height: 100svh; padding-block: 80px; }
-#countries > .note { margin-top: 10px; }
+#countries > .note { margin-top: 16px; }
+.areas { max-width: 480px; margin-top: 22px; }
 .countries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 48px; margin-top: 26px; }
 .countries button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; min-height: 64px; padding: 12px 0; border-top: 1px solid var(--line); }
 .countries b { font-weight: 600; }
@@ -436,7 +438,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .4); }
   #day .primary, .track .secondary { width: 100%; }
   .leg { grid-template-columns: 2.6em minmax(0, 1fr) auto; }
   .leg > div:nth-child(3) { text-align: right; }
-  .leg > span:last-child { display: none; }
+  .leg > span:last-child { grid-column: 2 / -1; }
   .times small { display: block; margin: 0; }
   .booking { padding: 14px 16px; }
   .booking li { grid-template-columns: minmax(0, 1fr) auto; }

@@ -4,12 +4,16 @@ export const ORIGINS = [
   ['高雄', 'KHH', 'kaohsiung 小港'], ['台南', 'TNN', 'tainan'],
 ];
 
+// 有好幾個機場的城市，多一筆代表整個城市，排在各個機場前面：[城市, Google 的城市編號, 別名, [機場代碼, ...]]。
+// 這些編號在後端的 cities.js 也要有。
 // [地區, [[國家, [[城市, 機場代碼, 別名], ...], 別名], ...]]
 const REGIONS = [
   ['東亞', [
-    ['台灣', ORIGINS, 'taiwan 中華民國'],
+    ['台灣', [['台北', '/m/0ftkx', 'taipei', ['TPE', 'TSA']], ...ORIGINS], 'taiwan 中華民國'],
     ['日本', [
+      ['東京', '/m/07dfk', 'tokyo 關東', ['NRT', 'HND']],
       ['東京成田', 'NRT', 'tokyo narita 關東'], ['東京羽田', 'HND', 'tokyo haneda 關東'],
+      ['大阪', '/m/0dqyw', 'osaka 關西 京都 kyoto 奈良', ['KIX', 'ITM']],
       ['大阪關西', 'KIX', 'osaka kansai 京都 kyoto 奈良'], ['大阪伊丹', 'ITM', 'osaka itami 關西 京都 kyoto'], ['神戶', 'UKB', 'kobe 關西'],
       ['名古屋', 'NGO', 'nagoya 中部 愛知'], ['福岡', 'FUK', 'fukuoka 九州 kyushu 博多'], ['札幌', 'CTS', 'sapporo 新千歲 chitose 北海道 hokkaido'],
       ['沖繩', 'OKA', 'okinawa 那霸 naha 琉球'], ['石垣島', 'ISG', 'ishigaki 沖繩 okinawa'],
@@ -24,6 +28,7 @@ const REGIONS = [
       ['北九州', 'KKJ', 'kitakyushu kyushu 小倉'], ['函館', 'HKD', 'hakodate 北海道 hokkaido'], ['旭川', 'AKJ', 'asahikawa 北海道 hokkaido 富良野'],
     ], 'japan'],
     ['韓國', [
+      ['首爾', '/m/0hsqf', 'seoul', ['ICN', 'GMP']],
       ['首爾仁川', 'ICN', 'seoul incheon'], ['首爾金浦', 'GMP', 'seoul gimpo'], ['釜山', 'PUS', 'busan pusan 金海'], ['濟州', 'CJU', 'jeju 濟州島'],
       ['大邱', 'TAE', 'daegu'], ['清州', 'CJJ', 'cheongju'], ['襄陽', 'YNY', 'yangyang 江原道'], ['務安', 'MWX', 'muan 光州'],
     ], 'korea 南韓 大韓民國'],
@@ -33,9 +38,10 @@ const REGIONS = [
     ['香港', [['香港', 'HKG', 'hong kong']], 'hongkong'],
     ['澳門', [['澳門', 'MFM', 'macau macao']]],
     ['中國', [
+      ['上海', '/m/06wjf', 'shanghai', ['PVG', 'SHA']], ['北京', '/m/01914', 'beijing', ['PEK', 'PKX']], ['成都', '/m/016v46', 'chengdu', ['TFU', 'CTU']],
       ['上海浦東', 'PVG', 'shanghai pudong'], ['上海虹橋', 'SHA', 'shanghai hongqiao'], ['北京首都', 'PEK', 'beijing capital'],
       ['北京大興', 'PKX', 'beijing daxing'], ['廣州', 'CAN', 'guangzhou'], ['深圳', 'SZX', 'shenzhen'], ['廈門', 'XMN', 'xiamen'],
-      ['福州', 'FOC', 'fuzhou'], ['成都', 'TFU', 'chengdu 天府'], ['成都雙流', 'CTU', 'chengdu'], ['重慶', 'CKG', 'chongqing'],
+      ['福州', 'FOC', 'fuzhou'], ['成都天府', 'TFU', 'chengdu'], ['成都雙流', 'CTU', 'chengdu'], ['重慶', 'CKG', 'chongqing'],
       ['杭州', 'HGH', 'hangzhou'], ['南京', 'NKG', 'nanjing'], ['寧波', 'NGB', 'ningbo'], ['青島', 'TAO', 'qingdao'], ['武漢', 'WUH', 'wuhan'],
       ['長沙', 'CSX', 'changsha 張家界'], ['西安', 'XIY', 'xian'], ['昆明', 'KMG', 'kunming 雲南'], ['桂林', 'KWL', 'guilin'],
       ['海口', 'HAK', 'haikou 海南島'], ['三亞', 'SYX', 'sanya 海南島'], ['天津', 'TSN', 'tianjin'], ['大連', 'DLC', 'dalian'],
@@ -44,6 +50,7 @@ const REGIONS = [
   ]],
   ['東南亞與太平洋島嶼', [
     ['泰國', [
+      ['曼谷', '/m/0fn2g', 'bangkok', ['BKK', 'DMK']],
       ['曼谷蘇凡納布', 'BKK', 'bangkok suvarnabhumi 素萬那普'], ['曼谷廊曼', 'DMK', 'bangkok don mueang'], ['清邁', 'CNX', 'chiang mai chiangmai'],
       ['清萊', 'CEI', 'chiang rai'], ['普吉島', 'HKT', 'phuket'], ['喀比', 'KBV', 'krabi 甲米'], ['蘇美島', 'USM', 'samui koh'],
       ['芭達雅', 'UTP', 'pattaya utapao 芭堤雅'],
@@ -80,15 +87,16 @@ const REGIONS = [
     ['馬爾地夫', [['馬列', 'MLE', 'male']], 'maldives 馬爾代夫'],
     ['阿聯', [['杜拜', 'DXB', 'dubai 迪拜'], ['阿布達比', 'AUH', 'abu dhabi'], ['夏迦', 'SHJ', 'sharjah 沙迦']], 'uae emirates 阿拉伯聯合大公國'],
     ['卡達', [['杜哈', 'DOH', 'doha']], 'qatar 卡塔爾'],
-    ['土耳其', [['伊斯坦堡', 'IST', 'istanbul 伊斯坦布爾'], ['伊斯坦堡薩比哈', 'SAW', 'istanbul sabiha']], 'turkey turkiye'],
+    ['土耳其', [['伊斯坦堡', '/m/09949m', 'istanbul 伊斯坦布爾', ['IST', 'SAW']], ['伊斯坦堡機場', 'IST', 'istanbul 伊斯坦布爾'], ['伊斯坦堡薩比哈', 'SAW', 'istanbul sabiha 伊斯坦布爾']], 'turkey turkiye'],
     ['以色列', [['特拉維夫', 'TLV', 'tel aviv 耶路撒冷']], 'israel'],
     ['約旦', [['安曼', 'AMM', 'amman 佩特拉']], 'jordan'],
   ]],
   ['歐洲', [
     ['英國', [
+      ['倫敦', '/m/04jpl', 'london', ['LHR', 'LGW']],
       ['倫敦希斯洛', 'LHR', 'london heathrow'], ['倫敦蓋威克', 'LGW', 'london gatwick'], ['曼徹斯特', 'MAN', 'manchester'], ['愛丁堡', 'EDI', 'edinburgh 蘇格蘭'],
     ], 'uk united kingdom england britain'],
-    ['法國', [['巴黎', 'CDG', 'paris 戴高樂'], ['巴黎奧利', 'ORY', 'paris orly'], ['尼斯', 'NCE', 'nice']], 'france'],
+    ['法國', [['巴黎', '/m/05qtj', 'paris', ['CDG', 'ORY']], ['巴黎戴高樂', 'CDG', 'paris'], ['巴黎奧利', 'ORY', 'paris orly'], ['尼斯', 'NCE', 'nice']], 'france'],
     ['德國', [['法蘭克福', 'FRA', 'frankfurt'], ['慕尼黑', 'MUC', 'munich'], ['柏林', 'BER', 'berlin']], 'germany'],
     ['荷蘭', [['阿姆斯特丹', 'AMS', 'amsterdam']], 'netherlands holland'],
     ['比利時', [['布魯塞爾', 'BRU', 'brussels']], 'belgium'],
@@ -111,6 +119,7 @@ const REGIONS = [
   ]],
   ['美洲', [
     ['美國', [
+      ['紐約', '/m/02_286', 'new york nyc', ['JFK', 'EWR']],
       ['洛杉磯', 'LAX', 'los angeles la 加州 california'], ['舊金山', 'SFO', 'san francisco 三藩市 加州 california'], ['西雅圖', 'SEA', 'seattle'],
       ['拉斯維加斯', 'LAS', 'las vegas'], ['紐約甘迺迪', 'JFK', 'new york nyc kennedy'], ['紐約紐華克', 'EWR', 'new york nyc newark'],
       ['華盛頓', 'IAD', 'washington dulles 華府'], ['安大略', 'ONT', 'ontario 加州 california'], ['鳳凰城', 'PHX', 'phoenix'],
@@ -141,12 +150,19 @@ const REGIONS = [
 ];
 
 const BY_CODE = new Map(REGIONS.flatMap(([region, countries]) =>
-  countries.flatMap(([country, cities]) => cities.map(([city, code]) => [code, { region, country, city, code }]))));
+  countries.flatMap(([country, cities]) => cities.map(([city, code, , airports]) =>
+    [code, { region, country, city, code, whole: Boolean(airports) }]))));
+const CITY_OF = new Map(REGIONS.flatMap(([, countries]) => countries.flatMap(([, cities]) =>
+  cities.flatMap(([, code, , airports = []]) => airports.map((airport) => [airport, code])))));
 // 同一個國家的各種叫法，例如 Google 把韓國寫成南韓
 const COUNTRY_BY_NAME = new Map(REGIONS.flatMap(([, countries]) =>
   countries.flatMap(([country, , aliases = '']) => [country, ...aliases.split(' ')].map((name) => [name, country]))));
 
-export const place = (code) => BY_CODE.get(code) ?? { region: null, country: null, city: code, code };
+/** 一個地點。whole 代表整個城市的機場一起查。 */
+export const place = (code) => BY_CODE.get(code) ?? { region: null, country: null, city: code, code, whole: false };
+
+/** 機場所在的城市；那個城市只有一個機場時，就是機場自己 */
+export const cityOf = (code) => CITY_OF.get(code) ?? code;
 
 /** 全形、大小寫和「臺」都當成一樣 */
 const plain = (text) => text.normalize('NFKC').toLowerCase().replaceAll('臺', '台');

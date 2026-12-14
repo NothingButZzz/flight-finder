@@ -6,7 +6,7 @@ export function regionList({ term, skip = null, pick }) {
   return findPlaces(term).map(([region, countries]) => h('section', {}, h('h3', {}, region), h('ul', {},
     countries.filter(([country]) => country !== skip).map(([country, cities]) => h('li', {}, h('span', {}, country),
       h('div', {}, cities.map(([city, code]) =>
-        h('button', { type: 'button', class: 'link', onclick: () => pick(code) }, city))))))));
+        h('button', { type: 'button', class: 'link', onclick: () => pick(code) }, place(code).whole ? `${city}（全部機場）` : city))))))));
 }
 
 let onPick;

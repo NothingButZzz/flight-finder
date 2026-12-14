@@ -1,4 +1,5 @@
 import { $, h, act, api, dateTime, dayName, duration, money } from './util.js';
+import { place } from './places.js';
 import { updateUsage } from './status.js';
 
 const PAGE = 10;
@@ -21,7 +22,7 @@ export async function showFares(query, day) {
   box.scrollIntoView();
   let content;
   try {
-    content = fareList(day, await api('POST', 'fares', {
+    content = fareList(query, day, await api('POST', 'fares', {
       origin, destination, cabin, adults, maxStops, departDate: day.date, returnDate: day.returnDate,
     }));
   } catch (err) {
@@ -31,7 +32,7 @@ export async function showFares(query, day) {
   updateUsage();
 }
 
-function fareList(day, { fares, problems, typical, pastLow, observedAt }) {
+function fareList({ origin, destination }, day, { fares, problems, typical, pastLow, observedAt }) {
   const notes = problems.map((p) => h('p', { class: 'message' }, `部分結果沒有查到：${p}`));
   if (!fares.length) return [...notes, h('p', { class: 'note' }, '這一天目前查不到可以訂的航班，請選月曆上的其他日子。')];
 
@@ -62,12 +63,16 @@ function fareList(day, { fares, problems, typical, pastLow, observedAt }) {
   ].filter(Boolean).join('，');
   const now = fares[0].price;
   const google = fares.some((f) => f.source === 'google');
+  const cities = [origin, destination].map(place).filter((p) => p.whole).map((p) => p.city).join('和');
   return [
     h('p', { class: 'note' }, `共 ${distinct.length} 班，從最便宜的開始列。${dateTime(observedAt)} 查到。`),
     context && h('p', { class: 'note' }, `這組日期的票價，${context}。`),
     google && now > day.price && h('p', { class: 'note' },
       `月曆上的 ${money(day.price)} 是 Google 稍早的價格，現在最低是 ${money(now)}。`),
     google && day.returnDate && h('p', { class: 'note' }, '價格都是來回總價。沒列出回程的，到 Google Flights 再選回程時間。'),
+    google && h('p', { class: 'note' },
+      '「到 Google 看」會打開「最低價格」分頁，有時比這裡更便宜。寫著「分段購票」或「自行轉機」的，訂票前請先看清楚改票、退票和行李的規定。'),
+    cities && h('p', { class: 'note' }, `${cities}不只一個機場，訂票前請先看清楚每班的機場代碼。`),
     ...notes, list, h('div', { class: 'more-fares' }, more, all),
   ].filter(Boolean);
 }
