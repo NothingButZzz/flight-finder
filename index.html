@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Noto+Sans+TC:wght@400..700&display=swap">
-<link rel="stylesheet" href="9919b45e00/style.css">
+<link rel="stylesheet" href="7c4686c3b8/style.css">
 </head>
 <body>
 <p id="test-banner" class="test-banner" hidden>測試模式：畫面上的票價都是假資料。</p>
@@ -62,10 +62,10 @@
         <fieldset>
           <legend><b>目的地。</b>想去哪裡？</legend>
           <div class="tiles" style="--columns: 3">
-            <label class="tile"><input type="radio" name="destination" value="NRT"><span>東京<small>日本</small></span></label>
-            <label class="tile"><input type="radio" name="destination" value="KIX"><span>大阪<small>日本</small></span></label>
-            <label class="tile"><input type="radio" name="destination" value="ICN"><span>首爾<small>韓國</small></span></label>
-            <label class="tile"><input type="radio" name="destination" value="BKK"><span>曼谷<small>泰國</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="/m/07dfk"><span>東京<small>全部機場</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="/m/0dqyw"><span>大阪<small>全部機場</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="/m/0hsqf"><span>首爾<small>全部機場</small></span></label>
+            <label class="tile"><input type="radio" name="destination" value="/m/0fn2g"><span>曼谷<small>全部機場</small></span></label>
             <label class="tile"><input type="radio" name="destination" value="OKA"><span>沖繩<small>日本</small></span></label>
             <button type="button" id="other-destination" class="tile" aria-haspopup="dialog"></button>
           </div>
@@ -151,6 +151,12 @@
 
   <section id="countries" class="wrap" aria-labelledby="countries-title">
     <h2 id="countries-title"><b>各國票價。</b><span>點一下，</span><span>看那個月每天的價格。</span></h2>
+    <div id="areas" class="segments areas" style="--count: 4" role="radiogroup" aria-label="地區">
+      <label><input type="radio" name="area" value="" checked>鄰近國家</label>
+      <label><input type="radio" name="area" value="europe">歐洲</label>
+      <label><input type="radio" name="area" value="america">北美洲</label>
+      <label><input type="radio" name="area" value="oceania">大洋洲</label>
+    </div>
     <p id="countries-note" class="note"></p>
     <ul id="priced" class="countries"></ul>
     <details class="others">
@@ -209,6 +215,6 @@
 
 <div id="toast" class="toast" role="status" popover="manual"></div>
 <noscript>這個網站需要開啟 JavaScript 才能使用。</noscript>
-<script type="module" src="9919b45e00/app.js"></script>
+<script type="module" src="7c4686c3b8/app.js"></script>
 </body>
 </html>
