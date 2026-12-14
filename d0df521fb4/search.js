@@ -1,8 +1,8 @@
 import {
-  $, h, CABINS, WEEK, act, addDays, addMonths, api, dateTime, dayName, daysBetween, money, monthEnd, monthName,
+  $, h, WEEK, act, addDays, addMonths, api, conditionsText, dateTime, dayName, daysBetween, money, monthEnd, monthName,
   saved, toast, today, weekday,
 } from './util.js';
-import { ORIGINS, cityOf, place } from './places.js';
+import { ORIGINS, cityOf, place, routeText } from './places.js';
 import { openPicker } from './picker.js';
 import { hideFares, showFares } from './fares.js';
 import { updateUsage } from './status.js';
@@ -61,9 +61,7 @@ function showConditions() {
   const oneWay = fields.trip.value === 'oneway';
   $('stay-field').hidden = oneWay;
   fields.stay.disabled = oneWay;
-  const stops = { any: '不限轉機', 0: '只要直飛', 1: '最多轉 1 次' }[fields.stops.value];
-  const adults = fields.adults.value ? `${fields.adults.value} 位大人` : '還沒填人數';
-  $('more-summary').textContent = `${stops}，${CABINS[fields.cabin.value]}，${adults}`;
+  $('more-summary').textContent = conditionsText(readQuery());
 }
 
 function readQuery() {
@@ -105,6 +103,12 @@ for (const stepper of form.querySelectorAll('.stepper')) {
   });
 }
 
+/** 從頁面下方回到月曆。窄螢幕的月曆排在條件後面，要直接捲到它。馬上捲到，查完再捲到那天的價格才會準。 */
+function scrollToCalendar() {
+  const beside = getComputedStyle($('calendar')).position === 'sticky';
+  $(beside ? 'search' : 'calendar').scrollIntoView({ behavior: 'instant' });
+}
+
 /** 從各國票價點進來：換成那個地點，直接查。有票價的會連條件一起換成清單用的，價格才對得上。 */
 export function searchPlace({ code, departDate, returnDate }) {
   choosePlace('destination', code);
@@ -119,8 +123,21 @@ export function searchPlace({ code, departDate, returnDate }) {
     const after = $('more-summary').textContent;
     if (after !== before) toast(`已換成各國票價用的條件：${after}。`);
   }
-  $('search').scrollIntoView();
+  scrollToCalendar();
   search(departDate);
+}
+
+/** 從追蹤卡片點進來：換成那條航線的條件，直接查。 */
+export function searchTracked(t) {
+  setPlace('origin', t.origin);
+  setPlace('destination', t.destination);
+  Object.entries({
+    month: t.windowStart.slice(0, 7), trip: t.stayDays === null ? 'oneway' : 'round', stay: t.stayDays ?? fields.stay.value,
+    stops: t.maxStops ?? 'any', cabin: t.cabin, adults: t.adults,
+  }).forEach(([name, value]) => { fields[name].value = value; });
+  showConditions();
+  scrollToCalendar();
+  return search();
 }
 
 // ---------- 月曆 ----------
@@ -187,6 +204,8 @@ function renderMonth() {
   const prices = [...days.values()].map((d) => d.price).sort((a, b) => a - b);
   const cheapLine = prices[Math.floor((prices.length - 1) / 4)];
   $('month-title').textContent = monthName(month);
+  const query = readQuery();
+  $('month-route').textContent = `${routeText(query)}，${conditionsText(query)}`;
 
   const cells = WEEK.map((d) => h('span', { class: 'head', 'aria-hidden': 'true' }, d));
   for (let date = first; date <= monthEnd(month); date = addDays(date, 1)) {
@@ -206,7 +225,7 @@ function renderMonth() {
   $('track-row').hidden = !result;
   $('tip').hidden = !result || saved.get('tip') === 'seen';
   if (result) {
-    $('month-note').textContent = `每一格是那天出發的最低票價。紅圈最便宜，綠字也算便宜。${dateTime(result.observedAt)} 查到。`;
+    $('month-note').textContent = `每一格是那天出發的${query.adults > 1 ? ` ${query.adults} 人最低總價` : '最低票價'}，不一定含託運行李。紅圈最便宜，綠字也算便宜。${dateTime(result.observedAt)} 查到。`;
   }
   renderDay();
 }
@@ -248,8 +267,7 @@ function renderDay() {
 
 $('track').addEventListener('click', () => act($('track'), async () => {
   const { query } = result;
-  const trip = query.stayDays ? `來回 ${query.stayDays} 天` : '單程';
-  const label = `${place(query.origin).city}到${place(query.destination).city}，${trip}`;
+  const label = routeText(query);
   showTrackers(await api('POST', 'trackers', { ...query, label }));
   toast(`開始追蹤「${label}」。`);
   $('tracking').scrollIntoView();

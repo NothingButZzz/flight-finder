@@ -161,6 +161,10 @@ const COUNTRY_BY_NAME = new Map(REGIONS.flatMap(([, countries]) =>
 /** 一個地點。whole 代表整個城市的機場一起查。 */
 export const place = (code) => BY_CODE.get(code) ?? { region: null, country: null, city: code, code, whole: false };
 
+/** 例如「台北到東京，來回 5 天」。stayDays 是 null 代表單程。 */
+export const routeText = ({ origin, destination, stayDays }) =>
+  `${place(origin).city}到${place(destination).city}，${stayDays === null ? '單程' : `來回${stayDays ? ` ${stayDays} 天` : ''}`}`;
+
 /** 機場所在的城市；那個城市只有一個機場時，就是機場自己 */
 export const cityOf = (code) => CITY_OF.get(code) ?? code;
 

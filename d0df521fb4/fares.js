@@ -1,5 +1,5 @@
-import { $, h, act, api, dateTime, dayName, duration, money } from './util.js';
-import { place } from './places.js';
+import { $, h, act, api, conditionsText, dateTime, dayName, duration, money } from './util.js';
+import { place, routeText } from './places.js';
 import { updateUsage } from './status.js';
 
 const PAGE = 10;
@@ -17,7 +17,8 @@ export async function showFares(query, day) {
   const id = latest;
   const { origin, destination, cabin, adults, maxStops } = query;
   const title = h('h2', {}, h('b', {}, `${dayName(day.date)}的航班。`), day.returnDate ? `${dayName(day.returnDate)}回來。` : '單程。');
-  box.replaceChildren(title, h('p', { class: 'note', role: 'status' }, '正在查各家航空公司和旅行社的票價，通常需要十幾秒。'));
+  const route = h('p', { class: 'route' }, `${routeText(query)}，${conditionsText(query)}`);
+  box.replaceChildren(title, route, h('p', { class: 'note', role: 'status' }, '正在查各家航空公司和旅行社的票價，通常需要十幾秒。'));
   box.hidden = false;
   box.scrollIntoView();
   let content;
@@ -28,11 +29,11 @@ export async function showFares(query, day) {
   } catch (err) {
     content = [h('p', { class: 'message', role: 'alert' }, err.message)];
   }
-  if (id === latest) box.replaceChildren(title, ...content);
+  if (id === latest) box.replaceChildren(title, route, ...content);
   updateUsage();
 }
 
-function fareList({ origin, destination }, day, { fares, problems, typical, pastLow, observedAt }) {
+function fareList({ origin, destination, adults }, day, { fares, problems, typical, pastLow, observedAt }) {
   const notes = problems.map((p) => h('p', { class: 'message' }, `部分結果沒有查到：${p}`));
   if (!fares.length) return [...notes, h('p', { class: 'note' }, '這一天目前查不到可以訂的航班，請選月曆上的其他日子。')];
 
@@ -62,6 +63,7 @@ function fareList({ origin, destination }, day, { fares, problems, typical, past
     typical && `一般在 ${money(typical[0])} 到 ${money(typical[1])} 之間`,
   ].filter(Boolean).join('，');
   const now = fares[0].price;
+  const total = [adults > 1 && ` ${adults} 人`, day.returnDate && '來回'].filter(Boolean).join('');
   const google = fares.some((f) => f.source === 'google');
   const cities = [origin, destination].map(place).filter((p) => p.whole).map((p) => p.city).join('和');
   return [
@@ -69,7 +71,11 @@ function fareList({ origin, destination }, day, { fares, problems, typical, past
     context && h('p', { class: 'note' }, `這組日期的票價，${context}。`),
     google && now > day.price && h('p', { class: 'note' },
       `月曆上的 ${money(day.price)} 是 Google 稍早的價格，現在最低是 ${money(now)}。`),
-    google && day.returnDate && h('p', { class: 'note' }, '價格都是來回總價。沒列出回程的，到 Google Flights 再選回程時間。'),
+    total && h('p', { class: 'note' },
+      `價格都是${total}總價。${google && day.returnDate ? '沒列出回程的，到 Google Flights 再選回程時間。' : ''}`),
+    h('p', { class: 'note' }, '沒寫行李的航班，代表查不到有沒有含託運行李，訂票前請先確認。'),
+    google && h('p', { class: 'note' },
+      '「到 Google 看」會打開「最低價格」分頁，有時比這裡更便宜。寫著「分段購票」或「自行轉機」的，訂票前請先看清楚改票、退票和行李的規定。'),
     cities && h('p', { class: 'note' }, `${cities}不只一個機場，訂票前請先看清楚每班的機場代碼。`),
     ...notes, list, h('div', { class: 'more-fares' }, more, all),
   ].filter(Boolean);
@@ -90,7 +96,7 @@ function fareRow(f, lowest) {
     h('span', { class: 'note' }, `${l.from} – ${l.to}`));
   const notes = [
     f.verified ? null : '價格待確認',
-    f.checkedBags > 0 ? `含 ${f.checkedBags} 件託運行李` : null,
+    f.checkedBags === null ? null : f.checkedBags ? `含 ${f.checkedBags} 件託運行李` : '不含託運行李',
   ].filter(Boolean).join('，');
   const booking = h('div', { class: 'booking', tabindex: '-1', hidden: true });
   const google = f.source === 'google';

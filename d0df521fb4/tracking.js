@@ -1,5 +1,6 @@
 import { $, h, CABINS, act, api, ask, dateTime, dayName, duration, money, saved } from './util.js';
 import { priceChart } from './chart.js';
+import { searchTracked } from './search.js';
 import { updateUsage } from './status.js';
 
 let trackers = [];
@@ -56,6 +57,7 @@ function card(t) {
       h('p', { class: 'state' }, [t.lastError, situation, baseline].filter(Boolean).join('')),
       t.alert ? h('p', { class: 'state' }, alertText(t.alert)) : null,
       h('div', { class: 'actions' },
+        t.expired ? null : button('看月曆', () => searchTracked(t)),
         t.expired ? null : button('現在查價', () => send('POST', '/check'), t.checking),
         t.expired ? null : t.active ? button('暫停', () => send('POST', '/pause')) : button('繼續追蹤', () => send('POST', '/resume')),
         button('刪除', remove))),

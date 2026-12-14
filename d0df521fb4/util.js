@@ -110,3 +110,8 @@ export function duration(minutes) {
 }
 
 export const CABINS = { economy: '經濟艙', premium_economy: '豪華經濟艙', business: '商務艙', first: '頭等艙' };
+
+const STOPS = { null: '不限轉機', 0: '只要直飛' };
+/** 例如「不限轉機，經濟艙，1 位大人」 */
+export const conditionsText = ({ maxStops, cabin, adults }) =>
+  [STOPS[maxStops] ?? `最多轉 ${maxStops} 次`, CABINS[cabin], adults ? `${adults} 位大人` : '還沒填人數'].join('，');
